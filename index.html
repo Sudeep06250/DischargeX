@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DischargeFlow – parallel discharge clearance</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f3f6f4;--panel:#fff;--ink:#12312f;--mute:#5b7370;--line:#d5e0dc;--acc:#0f766e;--amb:#b45309;--red:#b91c1c;--ok:#15803d;--c1:#0f766e;--c2:#2563eb;--c3:#9333ea;--c4:#c2410c;--wait:#b8c4c1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a19;--panel:#162624;--ink:#e4f0ed;--mute:#93aca8;--line:#2a403d;--acc:#5eead4;--amb:#fbbf24;--red:#f87171;--ok:#4ade80;--c1:#5eead4;--c2:#7aa7ff;--c3:#c99bff;--c4:#fb923c;--wait:#3a4f4c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a19;--panel:#162624;--ink:#e4f0ed;--mute:#93aca8;--line:#2a403d;--acc:#5eead4;--amb:#fbbf24;--red:#f87171;--ok:#4ade80;--c1:#5eead4;--c2:#7aa7ff;--c3:#c99bff;--c4:#fb923c;--wait:#3a4f4c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em}
+h1 small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{border:1px solid var(--line);background:none;padding:7px 14px;border-radius:8px}
+nav button[aria-current=true]{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}
+.clock{font-variant-numeric:tabular-nums;font-weight:600;display:flex;gap:8px;align-items:center}
+.clock button{border:1px solid var(--line);background:none;border-radius:8px;padding:5px 10px;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:20px}
+h2{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;max-width:64ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card.late{border-color:var(--amb)}.card.esc{border-color:var(--red)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.name{font-weight:600}.meta{color:var(--mute);font-size:13px}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.amb{color:var(--amb);border-color:var(--amb)}.pill.red{color:var(--red);border-color:var(--red)}
+.btn{border:0;background:var(--acc);color:var(--bg);font-weight:600;padding:8px 14px;border-radius:8px;margin-top:10px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.bars{display:grid;gap:7px;margin-top:12px}
+.bar{display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;font-size:12.5px}
+.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.fill{height:100%;border-radius:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.col h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between}
+.col .card{margin-bottom:10px}
+.empty{color:var(--mute);font-size:14px;padding:12px;border:1px dashed var(--line);border-radius:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+.kpi span{color:var(--mute);font-size:13px}
+.sec{margin-bottom:18px}.sec h3{margin:0 0 4px;font-size:16px}
+.seg{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:8px 0}
+.seg div{height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.hb{display:grid;grid-template-columns:130px 1fr 60px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.hb .track{height:14px}
+.note{font-size:12.5px;color:var(--mute);margin-top:10px}
+.log{font-size:13px;color:var(--mute);margin-top:14px;display:grid;gap:3px}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .4s}}
+@media(max-width:560px){nav{margin-left:0;width:100%}nav button{flex:1}.hb{grid-template-columns:100px 1fr 54px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>DischargeFlow<small>City Public Hospital · discharge control room</small></h1>
+  <div class="clock"><span id="clk"></span><button id="pp" aria-label="Pause clock">Pause</button><button id="th" aria-label="Switch theme">Theme</button></div>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<script>
+const STEPS=[{k:'billing',n:'Billing',c:'--c1'},{k:'pharmacy',n:'Pharmacy',c:'--c2'},{k:'summary',n:'Discharge summary',c:'--c3'},{k:'transport',n:'Transport',c:'--c4'}];
+const WARDS=['General','Surgical','Cardiology','Orthopaedics','Paediatrics'];
+const TABS=[['board','Ward board'],['queues','Department queues'],['insights','Delay analyzer']];
+const LATE=45,ESC=75;
+let t=10*60,running=true,view=(location.hash||'#board').slice(1);
+if(!TABS.some(x=>x[0]==view))view='board';
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+const R=rng(7),ri=(a,b)=>Math.round(a+R()*(b-a));
+const hh=m=>{m=Math.floor(m);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const dur=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':m+'m'};
+// synthetic history (sequential process, based on the 3–6 hour problem statement)
+const MULT={General:1,Surgical:1.25,Cardiology:1.1,Orthopaedics:1.15,Paediatrics:.85};
+const HIST=Array.from({length:60},()=>{const w=WARDS[ri(0,4)],m=MULT[w];
+ const s={billing:ri(25,95)*m,pharmacy:ri(20,70)*m,summary:ri(20,90)*(w==='Surgical'?1.5:m),transport:ri(15,65)*m};
+ const wait=ri(45,100);const seq=s.billing+s.pharmacy+s.summary+s.transport+wait;
+ const par=Math.max(...Object.values(s))+10;return{w,s,wait,seq,par}});
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const names=[['Ramesh Behera',67,'General','G-12','Pneumonia, recovered'],['Sunita Das',34,'Surgical','S-04','Post-appendectomy'],['Arjun Nayak',8,'Paediatrics','P-07','Viral fever'],['Gita Mohanty',72,'Cardiology','C-02','Stable angina'],['Imran Khan',45,'Orthopaedics','O-09','Fracture fixation'],['Lakshmi Sahoo',58,'General','G-15','Diabetes review']];
+const P=names.map((n,i)=>({id:i,name:n[0],age:n[1],ward:n[2],bed:n[3],dx:n[4],ready:null,out:null,tasks:{}}));
+function markReady(p,at,etas){p.ready=at;STEPS.forEach((s,i)=>p.tasks[s.k]={eta:etas?etas[i]:ri(25,110)*MULT[p.ward],done:null})}
+markReady(P[0],t-60,[40,55,95,60]);P[0].tasks.billing.done=t-20;
+const LOG=[];
+const elapsed=p=>t-p.ready;
+const status=(p,k)=>{const x=p.tasks[k];if(x.done!==null)return 'done';const e=elapsed(p);return e>=ESC?'esc':e>=LATE?'late':'wait'};
+function tick(d){t+=d;P.forEach(p=>{if(p.ready===null||p.out!==null)return;
+ STEPS.forEach(s=>{const x=p.tasks[s.k];if(x.done===null&&t>=p.ready+x.eta){x.done=p.ready+x.eta;LOG.unshift(hh(x.done)+' · '+s.n+' cleared for '+p.name)}});
+ if(STEPS.every(s=>p.tasks[s.k].done!==null)){p.out=Math.max(...STEPS.map(s=>p.tasks[s.k].done));LOG.unshift(hh(p.out)+' · '+p.name+' discharged, bed '+p.bed+' is free')}})}
+function finishTask(p,k){const x=p.tasks[k];if(x.done===null){x.done=t;LOG.unshift(hh(t)+' · '+STEPS.find(s=>s.k===k).n+' cleared for '+p.name);if(STEPS.every(s=>p.tasks[s.k].done!==null)){p.out=t;LOG.unshift(hh(t)+' · '+p.name+' discharged, bed '+p.bed+' is free')}}render()}
+function ready(id){const p=P[id];if(p.ready===null){markReady(p,t);LOG.unshift(hh(t)+' · Dr. Patra marked '+p.name+' ready. All 4 clearances started together');render()}}
+
+function board(){
+ const act=P.filter(p=>p.ready!==null&&p.out===null).length,free=P.filter(p=>p.out!==null).length;
+ return `<h2>Ward board</h2><p class="sub">When a doctor marks a patient ready, billing, pharmacy, summary and transport all start at the same moment. ${act} in clearance, ${free} beds freed.</p>
+ <div class="grid">${P.map(p=>{
+  const worst=p.ready!==null&&p.out===null?STEPS.map(s=>status(p,s.k)).reduce((a,b)=>({esc:3,late:2,wait:1,done:0}[b]>({esc:3,late:2,wait:1,done:0}[a])?b:a),'done'):'';
+  const pill=p.out!==null?`<span class="pill ok">Discharged in ${dur(p.out-p.ready)}</span>`:p.ready===null?'<span class="pill">In treatment</span>':worst==='esc'?'<span class="pill red">Escalated</span>':worst==='late'?'<span class="pill amb">Overdue step</span>':'<span class="pill">Clearing</span>';
+  const bars=p.ready===null?'':`<div class="bars">${STEPS.map(s=>{const x=p.tasks[s.k],e=(x.done??t)-p.ready,pc=Math.min(100,e/x.eta*100),st=status(p,s.k);
+   return `<div class="bar"><span>${s.n.split(' ')[0]}</span><div class="track"><div class="fill" style="width:${x.done!==null?100:pc}%;background:var(${st==='esc'?'--red':st==='late'?'--amb':s.c})"></div></div><span>${x.done!==null?'Done':dur(e)}</span></div>`}).join('')}</div>`;
+  return `<div class="card ${worst==='esc'?'esc':worst==='late'?'late':''}"><div class="row"><span class="name">${p.name}</span>${pill}</div><div class="meta">${p.age} yrs · ${p.ward} · Bed ${p.bed} · ${p.dx}</div>${bars}
+  ${p.ready===null?`<button class="btn" onclick="ready(${p.id})">Mark ready for discharge</button>`:''}</div>`}).join('')}</div>
+ ${LOG.length?`<div class="log" aria-live="polite">${LOG.slice(0,6).map(l=>`<div>${l}</div>`).join('')}</div>`:''}`}
+
+function queues(){
+ return `<h2>Department queues</h2><p class="sub">Each department sees only its own work, oldest first. Tap Mark cleared when your part is finished.</p>
+ <div class="cols">${STEPS.map(s=>{const items=P.filter(p=>p.ready!==null&&p.out===null&&p.tasks[s.k].done===null).sort((a,b)=>a.ready-b.ready);
+  return `<div class="col"><h3><span style="color:var(${s.c})">${s.n}</span><span class="meta">${items.length} waiting</span></h3>${items.length?items.map(p=>{const e=elapsed(p),st=status(p,s.k);
+   return `<div class="card ${st==='esc'?'esc':st==='late'?'late':''}"><div class="row"><span class="name">${p.name}</span><span class="pill ${st==='esc'?'red':st==='late'?'amb':''}">${dur(e)} waiting</span></div><div class="meta">${p.ward} · Bed ${p.bed}</div>${st==='esc'?`<div class="meta" style="color:var(--red)">Escalated to ${p.ward} ward in-charge</div>`:st==='late'?`<div class="meta" style="color:var(--amb)">Past ${LATE} min. Alert sent to ${s.n} lead</div>`:''}<button class="btn ghost" onclick="finishTask(P[${p.id}],'${s.k}')">Mark cleared</button></div>`}).join(''):'<div class="empty">Nothing waiting. Patients marked ready on the ward board appear here.</div>'}</div>`}).join('')}</div>`}
+
+function insights(){
+ const S={};STEPS.forEach(s=>S[s.k]=avg(HIST.map(h=>h.s[s.k])));const W=avg(HIST.map(h=>h.wait)),SEQ=avg(HIST.map(h=>h.seq)),PAR=avg(HIST.map(h=>h.par));
+ const slow=STEPS.reduce((a,b)=>S[b.k]>S[a.k]?b:a);const perDay=30,saved=(SEQ-PAR)*perDay/60;
+ const byW=WARDS.map(w=>{const h=HIST.filter(x=>x.w===w);return{w,seq:avg(h.map(x=>x.seq)),par:avg(h.map(x=>x.par))}});const mx=Math.max(...byW.map(x=>x.seq));
+ return `<h2>Delay analyzer</h2><p class="sub">Where the hours go today, and what changes when clearances run in parallel. Based on ${HIST.length} synthetic discharges modelled on the 3–6 hour delay in the problem statement.</p>
+ <div class="kpis"><div class="card kpi"><b>${dur(SEQ)}</b><span>Average wait today (one step after another)</span></div><div class="card kpi"><b style="color:var(--ok)">${dur(PAR)}</b><span>Average wait with parallel clearance</span></div><div class="card kpi"><b>${Math.round(saved)} bed-hours</b><span>Freed per day at ${perDay} discharges a day</span></div><div class="card kpi"><b>${slow.n}</b><span>Slowest step on average (${dur(S[slow.k])})</span></div></div>
+ <div class="card sec"><h3>Same patient, two ways</h3><div class="meta">Today: every step waits for the previous one, plus handoff gaps</div>
+ <div class="seg" role="img" aria-label="Sequential timeline">${STEPS.map(s=>`<div style="flex:${S[s.k]};background:var(${s.c})" title="${s.n}"></div>`).join('')}<div style="flex:${W};background:var(--wait)" title="Handoff waits"></div></div>
+ <div class="meta">With DischargeFlow: all four start together, so the slowest step sets the pace</div>
+ <div style="display:grid;gap:3px;margin:8px 0">${STEPS.map(s=>`<div class="seg" style="height:7px;margin:0;width:${(S[s.k]/SEQ*100).toFixed(1)}%"><div style="width:100%;background:var(${s.c})"></div></div>`).join('')}</div>
+ <div class="leg">${STEPS.map(s=>`<span><i style="background:var(${s.c})"></i>${s.n} ${dur(S[s.k])}`+'</span>').join('')}<span><i style="background:var(--wait)"></i>Handoff gaps ${dur(W)}</span></div></div>
+ <div class="card sec"><h3>Average discharge time by ward</h3><div class="meta">Amber bar is today, teal bar is with parallel clearance</div>
+ ${byW.map(x=>`<div class="hb"><span>${x.w}</span><div><div class="track"><div class="fill" style="width:${x.seq/mx*100}%;background:var(--amb)"></div></div><div class="track" style="margin-top:3px"><div class="fill" style="width:${x.par/mx*100}%;background:var(--acc)"></div></div></div><span>${dur(x.seq)}</span></div>`).join('')}</div>
+ <div class="card sec"><h3>Average time per step</h3>${STEPS.map(s=>`<div class="hb"><span>${s.n}</span><div class="track"><div class="fill" style="width:${S[s.k]/Math.max(...Object.values(S))*100}%;background:var(${s.c})"></div></div><span>${dur(S[s.k])}</span></div>`).join('')}
+ <div class="note">All figures use synthetic data for the demo, not real patient records.</div></div>`}
+
+function render(){
+ document.getElementById('clk').textContent='Hospital time '+hh(t);
+ document.getElementById('nav').innerHTML=TABS.map(x=>`<button ${x[0]===view?'aria-current="true"':''} onclick="go('${x[0]}')">${x[1]}</button>`).join('');
+ document.getElementById('app').innerHTML={board,queues,insights}[view]()}
+function go(v){view=v;location.hash=v;render()}
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(TABS.some(x=>x[0]===v)&&v!==view){view=v;render()}});
+document.getElementById('pp').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};
+document.getElementById('th').onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme==='dark';r.dataset.theme=d?'light':'dark'};
+setInterval(()=>{if(running){tick(2);if(view!=='insights')render()}},1000);
+render();
+</script>
+</body>
+</html>
