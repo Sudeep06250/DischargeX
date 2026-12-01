@@ -1,0 +1,22 @@
+
+{
+  "appName": "DischargeX",
+  "home": "Home",
+  "workflow": "Workflow",
+  "startDischarge": "Start a discharge",
+  "seeBottlenecks": "See bottlenecks",
+  "heroTag": "Patient Discharge Bottleneck Analyzer",
+  "heroTitle": "Doctor approved discharge.",
+  "heroTitleSecond": "Why does the patient still wait for hours?",
+  "heroDescription": "DischargeX tracks every discharge, coordinates billing, pharmacy, summary and transport, and shows where delays happen.",
+  "stats": {
+    "waitValue": "3 to 6 hrs",
+    "wait": "extra wait after discharge decision",
+    "departmentsValue": "5 depts",
+    "departments": "cleared in parallel, not one by one",
+    "screenValue": "1 screen",
+    "screen": "live view of every delayed patient"
+  },
+  "modules": "Modules",
+  "language": "Language"
+}
