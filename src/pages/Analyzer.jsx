@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useDischarge } from '../context/DischargeContext'
 import { analyze, DAYS, SHIFTS } from '../utils/stats'
 import { fmt } from '../utils/time'
+import TrendChart from '../components/TrendChart'
 
 const m = (min) => fmt(min * 60000)
 
@@ -69,6 +70,7 @@ export default function Analyzer() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <TrendChart cases={cases} />
           <h2 className="font-bold text-slate-900">{t('Stage-wise delay (avg)')}</h2>
           <div className="mt-4 space-y-3">
             {s.stages.map((x) => (

@@ -1,59 +1,55 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { DEPARTMENTS } from '../data/config'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { io } from 'socket.io-client'
+import { api, getToken, SOCKET_URL } from '../api'
+import { useRole } from './RoleContext'
 import { makeDemoCases } from '../utils/seed'
 
 const DischargeContext = createContext(null)
-const STORAGE_KEY = 'dischargex-cases'
 
 export function DischargeProvider({ children }) {
-  const [cases, setCases] = useState(() => {
+  const { user, logout } = useRole()
+  const [cases, setCases] = useState([])
+
+  const logoutRef = useRef(logout)
+  logoutRef.current = logout
+
+  const refresh = useCallback(async () => {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []
-    } catch {
-      return []
+      setCases(await api('/cases'))
+    } catch (e) {
+      if (e.status === 401) logoutRef.current()
     }
-  })
+  }, [])
 
+  // Login hote hi data lao aur live updates sunna shuru karo
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cases))
-  }, [cases])
-
-  const startDischarge = (patient) => {
-    const newCase = {
-      id: Date.now(),
-      patient,
-      decisionAt: Date.now(),
-      departedAt: null,
-      tasks: DEPARTMENTS.map((d) => ({
-        key: d.key,
-        status: 'waiting',
-        startedAt: null,
-        doneAt: null,
-        reason: '',
-      })),
+    if (!user) {
+      setCases([])
+      return
     }
-    setCases((prev) => [newCase, ...prev])
+    refresh()
+    const socket = io(SOCKET_URL, { auth: { token: getToken() } })
+    socket.on('cases:changed', refresh)
+    return () => socket.disconnect()
+  }, [user, refresh])
+
+  const act = async (path, method = 'POST', body) => {
+    try {
+      await api(path, { method, body })
+    } catch (e) {
+      if (e.status === 401) logoutRef.current()
+      else console.error(e.message)
+    }
+    refresh()
   }
 
-  const updateTask = (caseId, key, changes) =>
-    setCases((prev) =>
-      prev.map((c) =>
-        c.id !== caseId
-          ? c
-          : { ...c, tasks: c.tasks.map((t) => (t.key === key ? { ...t, ...changes } : t)) }
-      )
-    )
-
-  const startTask = (caseId, key) =>
-    updateTask(caseId, key, { status: 'inprogress', startedAt: Date.now() })
-  const finishTask = (caseId, key) => updateTask(caseId, key, { status: 'done', doneAt: Date.now() })
-  const setReason = (caseId, key, reason) => updateTask(caseId, key, { reason })
-
-  const logDeparture = (caseId) =>
-    setCases((prev) => prev.map((c) => (c.id === caseId ? { ...c, departedAt: Date.now() } : c)))
-
-  const loadDemo = () => setCases((prev) => [...prev, ...makeDemoCases(100)])
-  const clearAll = () => setCases([])
+  const startDischarge = (patient) => act('/cases', 'POST', { patient })
+  const startTask = (id, key) => act(`/cases/${id}/tasks/${key}`, 'PATCH', { action: 'start' })
+  const finishTask = (id, key) => act(`/cases/${id}/tasks/${key}`, 'PATCH', { action: 'finish' })
+  const setReason = (id, key, reason) => act(`/cases/${id}/tasks/${key}`, 'PATCH', { action: 'reason', reason })
+  const logDeparture = (id) => act(`/cases/${id}/departure`)
+  const loadDemo = () => act('/cases/bulk', 'POST', { cases: makeDemoCases(100) })
+  const clearAll = () => act('/cases', 'DELETE')
 
   return (
     <DischargeContext.Provider

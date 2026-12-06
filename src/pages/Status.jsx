@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useDischarge } from '../context/DischargeContext'
 import useNow from '../hooks/useNow'
 import { simMs, fmt } from '../utils/time'
 import { DEPARTMENTS } from '../data/config'
+
+const FB = 'dischargex-feedback'
 
 const badge = {
   waiting: ['Pending', 'bg-slate-100 text-slate-600'],
@@ -17,6 +20,25 @@ export default function Status() {
   const { cases } = useDischarge()
   const now = useNow()
   const c = cases.find((x) => String(x.id) === id)
+
+  const [rating, setRating] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(FB))?.[id] || 0
+    } catch {
+      return 0
+    }
+  })
+
+  const rate = (n) => {
+    setRating(n)
+    try {
+      const all = JSON.parse(localStorage.getItem(FB)) || {}
+      all[id] = n
+      localStorage.setItem(FB, JSON.stringify(all))
+    } catch {
+      /* ignore */
+    }
+  }
 
   if (!c) {
     return (
@@ -68,6 +90,32 @@ export default function Status() {
             )
           })}
         </div>
+
+        {ready && (
+          <div className="no-print mt-5 border-t border-slate-100 pt-4">
+            <div className="text-sm font-semibold text-slate-800">{t('Rate your experience')}</div>
+            <div className="mt-1 flex gap-1 text-3xl">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => rate(n)}
+                  aria-label={`${n}`}
+                  className={n <= rating ? 'text-amber-500' : 'text-slate-300'}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+            {rating > 0 && <p className="mt-1 text-sm text-emerald-700">{t('Thank you for your feedback!')}</p>}
+          </div>
+        )}
+
+        <button
+          onClick={() => window.print()}
+          className="no-print mt-5 w-full rounded-lg border border-teal-700 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+        >
+          {t('Print slip')}
+        </button>
       </div>
     </div>
   )
