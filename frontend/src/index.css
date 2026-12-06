@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/* Tailwind ke dark: classes ab data-theme="dark" (ya .dark) se chalenge */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+/* LIGHT THEME */
+:root {
+  color-scheme: light;
+
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-card: #ffffff;
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --border-color: #e2e8f0;
+}
+
+/* DARK THEME */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-primary: #0b1120;
+  --bg-secondary: #172033;
+  --bg-card: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --border-color: #334155;
+}
+
+/* GLOBAL */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  @apply antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* THEME CLASSES */
+.theme-bg {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.theme-secondary {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.theme-card {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.theme-text {
+  color: var(--text-primary);
+}
+
+.theme-muted {
+  color: var(--text-secondary);
+}
+
+.theme-border {
+  border-color: var(--border-color);
+}
+
+/* ================= DischargeX dark mode overrides ================= */
+:is([data-theme="dark"], .dark) {
+  /* Surfaces */
+  & .bg-white { background-color: #162033; }
+  & .bg-white\/90 { background-color: rgba(15, 23, 42, 0.9); }
+  & .bg-slate-50 { background-color: #0f172a; }
+  & .bg-slate-100 { background-color: #1e293b; }
+  & .bg-slate-100\/60 { background-color: rgba(30, 41, 59, 0.6); }
+  & .bg-slate-900 { background-color: #e2e8f0; color: #0f172a; }
+
+  /* Home hero gradient */
+  & .from-teal-50 { --tw-gradient-from: #0f2a2e; }
+  & .to-slate-50 { --tw-gradient-to: #0b1220; }
+
+  /* Text */
+  & .text-slate-900,
+  & .text-slate-800 { color: #f1f5f9; }
+  & .text-slate-700,
+  & .text-slate-600 { color: #cbd5e1; }
+  & .text-slate-500,
+  & .text-slate-400 { color: #94a3b8; }
+
+  /* Borders */
+  & .border-slate-100,
+  & .border-slate-200,
+  & .border-slate-300 { border-color: #334155; }
+  & .divide-slate-100 > :not(:last-child) { border-color: #334155; }
+
+  /* Form fields */
+  & input,
+  & select,
+  & textarea {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #334155 !important;
+  }
+  & input::placeholder,
+  & textarea::placeholder { color: #64748b !important; }
+  & option { background-color: #0f172a; color: #f1f5f9; }
+
+  /* Coloured cards */
+  & .bg-emerald-50,
+  & .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.15); }
+  & .bg-red-50,
+  & .bg-red-100 { background-color: rgba(239, 68, 68, 0.15); }
+  & .bg-amber-50,
+  & .bg-amber-100 { background-color: rgba(245, 158, 11, 0.15); }
+  & .bg-teal-50,
+  & .bg-teal-100 { background-color: rgba(20, 184, 166, 0.15); }
+  & .bg-sky-50,
+  & .bg-sky-100 { background-color: rgba(14, 165, 233, 0.15); }
+
+  & .text-emerald-700,
+  & .text-emerald-800,
+  & .text-emerald-900 { color: #6ee7b7; }
+  & .text-red-700,
+  & .text-red-800 { color: #fca5a5; }
+  & .text-amber-700,
+  & .text-amber-800,
+  & .text-amber-900 { color: #fcd34d; }
+  & .text-teal-700,
+  & .text-teal-800 { color: #5eead4; }
+  & .text-sky-800,
+  & .text-sky-900 { color: #7dd3fc; }
+
+  & .border-emerald-200,
+  & .border-emerald-300,
+  & .border-emerald-400 { border-color: #047857; }
+  & .border-red-200,
+  & .border-red-300 { border-color: #b91c1c; }
+  & .border-amber-300,
+  & .border-amber-400 { border-color: #b45309; }
+  & .border-sky-400 { border-color: #0369a1; }
+  & .border-teal-700 { border-color: #2dd4bf; }
+
+  /* Hover states */
+  & .hover\:bg-slate-100:hover { background-color: #1e293b; }
+  & .hover\:bg-teal-50:hover { background-color: rgba(20, 184, 166, 0.15); }
+
+  /* Teal buttons pe text white hi rahe */
+  & .bg-teal-700,
+  & .bg-teal-700 * { color: #fff; }
+}
+/* Click ripple effect */
+@keyframes ripple {
+  to { transform: scale(1); opacity: 0; }
+}
+.ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(45, 212, 191, 0.45);
+  transform: scale(0);
+  animation: ripple 0.55s ease-out forwards;
+  pointer-events: none;
+}
+@media print {
+  header,
+  .no-print { display: none !important; }
+  * { background: #fff !important; color: #000 !important; }
+}
